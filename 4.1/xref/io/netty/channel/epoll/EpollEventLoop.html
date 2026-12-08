@@ -509,90 +509,97 @@
 <a class="jxr_linenumber" name="L501" href="#L501">501</a>                         unsafe.epollInReady();
 <a class="jxr_linenumber" name="L502" href="#L502">502</a>                     }
 <a class="jxr_linenumber" name="L503" href="#L503">503</a> 
-<a class="jxr_linenumber" name="L504" href="#L504">504</a>                     <em class="jxr_comment">// Check if EPOLLRDHUP was set, this will notify us for connection-reset in which case</em>
-<a class="jxr_linenumber" name="L505" href="#L505">505</a>                     <em class="jxr_comment">// we may close the channel directly or try to read more data depending on the state of the</em>
-<a class="jxr_linenumber" name="L506" href="#L506">506</a>                     <em class="jxr_comment">// Channel and als depending on the AbstractEpollChannel subtype.</em>
-<a class="jxr_linenumber" name="L507" href="#L507">507</a>                     <strong class="jxr_keyword">if</strong> ((ev &amp; Native.EPOLLRDHUP) != 0) {
-<a class="jxr_linenumber" name="L508" href="#L508">508</a>                         unsafe.epollRdHupReady();
+<a class="jxr_linenumber" name="L504" href="#L504">504</a>                     <em class="jxr_comment">// If the input was already shut down (half-closed) epollInReady() will not try to read anymore and</em>
+<a class="jxr_linenumber" name="L505" href="#L505">505</a>                     <em class="jxr_comment">// so would never notice that the connection was reset. Close the Channel in this case, otherwise</em>
+<a class="jxr_linenumber" name="L506" href="#L506">506</a>                     <em class="jxr_comment">// we would leak it.</em>
+<a class="jxr_linenumber" name="L507" href="#L507">507</a>                     <strong class="jxr_keyword">if</strong> ((ev &amp; Native.EPOLLERR) != 0 &amp;&amp; unsafe.closeIfHalfClosedAndErrored()) {
+<a class="jxr_linenumber" name="L508" href="#L508">508</a>                         <strong class="jxr_keyword">continue</strong>;
 <a class="jxr_linenumber" name="L509" href="#L509">509</a>                     }
-<a class="jxr_linenumber" name="L510" href="#L510">510</a>                 } <strong class="jxr_keyword">else</strong> {
-<a class="jxr_linenumber" name="L511" href="#L511">511</a>                     <em class="jxr_comment">// We received an event for an fd which we not use anymore. Remove it from the epoll_event set.</em>
-<a class="jxr_linenumber" name="L512" href="#L512">512</a>                     <strong class="jxr_keyword">try</strong> {
-<a class="jxr_linenumber" name="L513" href="#L513">513</a>                         Native.epollCtlDel(epollFd.intValue(), fd);
-<a class="jxr_linenumber" name="L514" href="#L514">514</a>                     } <strong class="jxr_keyword">catch</strong> (IOException ignore) {
-<a class="jxr_linenumber" name="L515" href="#L515">515</a>                         <em class="jxr_comment">// This can happen but is nothing we need to worry about as we only try to delete</em>
-<a class="jxr_linenumber" name="L516" href="#L516">516</a>                         <em class="jxr_comment">// the fd from the epoll set as we not found it in our mappings. So this call to</em>
-<a class="jxr_linenumber" name="L517" href="#L517">517</a>                         <em class="jxr_comment">// epollCtlDel(...) is just to ensure we cleanup stuff and so may fail if it was</em>
-<a class="jxr_linenumber" name="L518" href="#L518">518</a>                         <em class="jxr_comment">// deleted before or the file descriptor was closed before.</em>
-<a class="jxr_linenumber" name="L519" href="#L519">519</a>                     }
-<a class="jxr_linenumber" name="L520" href="#L520">520</a>                 }
-<a class="jxr_linenumber" name="L521" href="#L521">521</a>             }
-<a class="jxr_linenumber" name="L522" href="#L522">522</a>         }
-<a class="jxr_linenumber" name="L523" href="#L523">523</a>         <strong class="jxr_keyword">return</strong> timerFired;
-<a class="jxr_linenumber" name="L524" href="#L524">524</a>     }
-<a class="jxr_linenumber" name="L525" href="#L525">525</a> 
-<a class="jxr_linenumber" name="L526" href="#L526">526</a>     @Override
-<a class="jxr_linenumber" name="L527" href="#L527">527</a>     <strong class="jxr_keyword">protected</strong> <strong class="jxr_keyword">void</strong> cleanup() {
-<a class="jxr_linenumber" name="L528" href="#L528">528</a>         <strong class="jxr_keyword">try</strong> {
-<a class="jxr_linenumber" name="L529" href="#L529">529</a>             closeFileDescriptors();
-<a class="jxr_linenumber" name="L530" href="#L530">530</a>         } <strong class="jxr_keyword">finally</strong> {
-<a class="jxr_linenumber" name="L531" href="#L531">531</a>             <em class="jxr_comment">// release native memory</em>
-<a class="jxr_linenumber" name="L532" href="#L532">532</a>             <strong class="jxr_keyword">if</strong> (iovArray != <strong class="jxr_keyword">null</strong>) {
-<a class="jxr_linenumber" name="L533" href="#L533">533</a>                 iovArray.release();
-<a class="jxr_linenumber" name="L534" href="#L534">534</a>                 iovArray = <strong class="jxr_keyword">null</strong>;
-<a class="jxr_linenumber" name="L535" href="#L535">535</a>             }
-<a class="jxr_linenumber" name="L536" href="#L536">536</a>             <strong class="jxr_keyword">if</strong> (datagramPacketArray != <strong class="jxr_keyword">null</strong>) {
-<a class="jxr_linenumber" name="L537" href="#L537">537</a>                 datagramPacketArray.release();
-<a class="jxr_linenumber" name="L538" href="#L538">538</a>                 datagramPacketArray = <strong class="jxr_keyword">null</strong>;
-<a class="jxr_linenumber" name="L539" href="#L539">539</a>             }
-<a class="jxr_linenumber" name="L540" href="#L540">540</a>             events.free();
-<a class="jxr_linenumber" name="L541" href="#L541">541</a>         }
-<a class="jxr_linenumber" name="L542" href="#L542">542</a>     }
-<a class="jxr_linenumber" name="L543" href="#L543">543</a> 
-<a class="jxr_linenumber" name="L544" href="#L544">544</a>     <em class="jxr_javadoccomment">/**</em>
-<a class="jxr_linenumber" name="L545" href="#L545">545</a> <em class="jxr_javadoccomment">     * This method is intended for use by process checkpoint/restore</em>
-<a class="jxr_linenumber" name="L546" href="#L546">546</a> <em class="jxr_javadoccomment">     * integration, such as OpenJDK CRaC.</em>
-<a class="jxr_linenumber" name="L547" href="#L547">547</a> <em class="jxr_javadoccomment">     * It's up to the caller to ensure that there is no concurrent use</em>
-<a class="jxr_linenumber" name="L548" href="#L548">548</a> <em class="jxr_javadoccomment">     * of the FDs while these are closed, e.g. by blocking the executor.</em>
-<a class="jxr_linenumber" name="L549" href="#L549">549</a> <em class="jxr_javadoccomment">     */</em>
-<a class="jxr_linenumber" name="L550" href="#L550">550</a>     @UnstableApi
-<a class="jxr_linenumber" name="L551" href="#L551">551</a>     <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">void</strong> closeFileDescriptors() {
-<a class="jxr_linenumber" name="L552" href="#L552">552</a>         <em class="jxr_comment">// Ensure any in-flight wakeup writes have been performed prior to closing eventFd.</em>
-<a class="jxr_linenumber" name="L553" href="#L553">553</a>         <strong class="jxr_keyword">while</strong> (pendingWakeup) {
-<a class="jxr_linenumber" name="L554" href="#L554">554</a>             <strong class="jxr_keyword">try</strong> {
-<a class="jxr_linenumber" name="L555" href="#L555">555</a>                 <strong class="jxr_keyword">int</strong> count = epollWaitTimeboxed();
-<a class="jxr_linenumber" name="L556" href="#L556">556</a>                 <strong class="jxr_keyword">if</strong> (count == 0) {
-<a class="jxr_linenumber" name="L557" href="#L557">557</a>                     <em class="jxr_comment">// We timed-out so assume that the write we're expecting isn't coming</em>
-<a class="jxr_linenumber" name="L558" href="#L558">558</a>                     <strong class="jxr_keyword">break</strong>;
-<a class="jxr_linenumber" name="L559" href="#L559">559</a>                 }
-<a class="jxr_linenumber" name="L560" href="#L560">560</a>                 <strong class="jxr_keyword">for</strong> (<strong class="jxr_keyword">int</strong> i = 0; i &lt; count; i++) {
-<a class="jxr_linenumber" name="L561" href="#L561">561</a>                     <strong class="jxr_keyword">if</strong> (events.fd(i) == eventFd.intValue()) {
-<a class="jxr_linenumber" name="L562" href="#L562">562</a>                         pendingWakeup = false;
-<a class="jxr_linenumber" name="L563" href="#L563">563</a>                         <strong class="jxr_keyword">break</strong>;
-<a class="jxr_linenumber" name="L564" href="#L564">564</a>                     }
-<a class="jxr_linenumber" name="L565" href="#L565">565</a>                 }
-<a class="jxr_linenumber" name="L566" href="#L566">566</a>             } <strong class="jxr_keyword">catch</strong> (IOException ignore) {
-<a class="jxr_linenumber" name="L567" href="#L567">567</a>                 <em class="jxr_comment">// ignore</em>
-<a class="jxr_linenumber" name="L568" href="#L568">568</a>             }
-<a class="jxr_linenumber" name="L569" href="#L569">569</a>         }
-<a class="jxr_linenumber" name="L570" href="#L570">570</a>         <strong class="jxr_keyword">try</strong> {
-<a class="jxr_linenumber" name="L571" href="#L571">571</a>             eventFd.close();
-<a class="jxr_linenumber" name="L572" href="#L572">572</a>         } <strong class="jxr_keyword">catch</strong> (IOException e) {
-<a class="jxr_linenumber" name="L573" href="#L573">573</a>             logger.warn(<span class="jxr_string">"Failed to close the event fd."</span>, e);
-<a class="jxr_linenumber" name="L574" href="#L574">574</a>         }
-<a class="jxr_linenumber" name="L575" href="#L575">575</a>         <strong class="jxr_keyword">try</strong> {
-<a class="jxr_linenumber" name="L576" href="#L576">576</a>             timerFd.close();
-<a class="jxr_linenumber" name="L577" href="#L577">577</a>         } <strong class="jxr_keyword">catch</strong> (IOException e) {
-<a class="jxr_linenumber" name="L578" href="#L578">578</a>             logger.warn(<span class="jxr_string">"Failed to close the timer fd."</span>, e);
-<a class="jxr_linenumber" name="L579" href="#L579">579</a>         }
-<a class="jxr_linenumber" name="L580" href="#L580">580</a> 
-<a class="jxr_linenumber" name="L581" href="#L581">581</a>         <strong class="jxr_keyword">try</strong> {
-<a class="jxr_linenumber" name="L582" href="#L582">582</a>             epollFd.close();
-<a class="jxr_linenumber" name="L583" href="#L583">583</a>         } <strong class="jxr_keyword">catch</strong> (IOException e) {
-<a class="jxr_linenumber" name="L584" href="#L584">584</a>             logger.warn(<span class="jxr_string">"Failed to close the epoll fd."</span>, e);
-<a class="jxr_linenumber" name="L585" href="#L585">585</a>         }
-<a class="jxr_linenumber" name="L586" href="#L586">586</a>     }
-<a class="jxr_linenumber" name="L587" href="#L587">587</a> }
+<a class="jxr_linenumber" name="L510" href="#L510">510</a> 
+<a class="jxr_linenumber" name="L511" href="#L511">511</a>                     <em class="jxr_comment">// Check if EPOLLRDHUP was set, this will notify us for connection-reset in which case</em>
+<a class="jxr_linenumber" name="L512" href="#L512">512</a>                     <em class="jxr_comment">// we may close the channel directly or try to read more data depending on the state of the</em>
+<a class="jxr_linenumber" name="L513" href="#L513">513</a>                     <em class="jxr_comment">// Channel and als depending on the AbstractEpollChannel subtype.</em>
+<a class="jxr_linenumber" name="L514" href="#L514">514</a>                     <strong class="jxr_keyword">if</strong> ((ev &amp; Native.EPOLLRDHUP) != 0) {
+<a class="jxr_linenumber" name="L515" href="#L515">515</a>                         unsafe.epollRdHupReady();
+<a class="jxr_linenumber" name="L516" href="#L516">516</a>                     }
+<a class="jxr_linenumber" name="L517" href="#L517">517</a>                 } <strong class="jxr_keyword">else</strong> {
+<a class="jxr_linenumber" name="L518" href="#L518">518</a>                     <em class="jxr_comment">// We received an event for an fd which we not use anymore. Remove it from the epoll_event set.</em>
+<a class="jxr_linenumber" name="L519" href="#L519">519</a>                     <strong class="jxr_keyword">try</strong> {
+<a class="jxr_linenumber" name="L520" href="#L520">520</a>                         Native.epollCtlDel(epollFd.intValue(), fd);
+<a class="jxr_linenumber" name="L521" href="#L521">521</a>                     } <strong class="jxr_keyword">catch</strong> (IOException ignore) {
+<a class="jxr_linenumber" name="L522" href="#L522">522</a>                         <em class="jxr_comment">// This can happen but is nothing we need to worry about as we only try to delete</em>
+<a class="jxr_linenumber" name="L523" href="#L523">523</a>                         <em class="jxr_comment">// the fd from the epoll set as we not found it in our mappings. So this call to</em>
+<a class="jxr_linenumber" name="L524" href="#L524">524</a>                         <em class="jxr_comment">// epollCtlDel(...) is just to ensure we cleanup stuff and so may fail if it was</em>
+<a class="jxr_linenumber" name="L525" href="#L525">525</a>                         <em class="jxr_comment">// deleted before or the file descriptor was closed before.</em>
+<a class="jxr_linenumber" name="L526" href="#L526">526</a>                     }
+<a class="jxr_linenumber" name="L527" href="#L527">527</a>                 }
+<a class="jxr_linenumber" name="L528" href="#L528">528</a>             }
+<a class="jxr_linenumber" name="L529" href="#L529">529</a>         }
+<a class="jxr_linenumber" name="L530" href="#L530">530</a>         <strong class="jxr_keyword">return</strong> timerFired;
+<a class="jxr_linenumber" name="L531" href="#L531">531</a>     }
+<a class="jxr_linenumber" name="L532" href="#L532">532</a> 
+<a class="jxr_linenumber" name="L533" href="#L533">533</a>     @Override
+<a class="jxr_linenumber" name="L534" href="#L534">534</a>     <strong class="jxr_keyword">protected</strong> <strong class="jxr_keyword">void</strong> cleanup() {
+<a class="jxr_linenumber" name="L535" href="#L535">535</a>         <strong class="jxr_keyword">try</strong> {
+<a class="jxr_linenumber" name="L536" href="#L536">536</a>             closeFileDescriptors();
+<a class="jxr_linenumber" name="L537" href="#L537">537</a>         } <strong class="jxr_keyword">finally</strong> {
+<a class="jxr_linenumber" name="L538" href="#L538">538</a>             <em class="jxr_comment">// release native memory</em>
+<a class="jxr_linenumber" name="L539" href="#L539">539</a>             <strong class="jxr_keyword">if</strong> (iovArray != <strong class="jxr_keyword">null</strong>) {
+<a class="jxr_linenumber" name="L540" href="#L540">540</a>                 iovArray.release();
+<a class="jxr_linenumber" name="L541" href="#L541">541</a>                 iovArray = <strong class="jxr_keyword">null</strong>;
+<a class="jxr_linenumber" name="L542" href="#L542">542</a>             }
+<a class="jxr_linenumber" name="L543" href="#L543">543</a>             <strong class="jxr_keyword">if</strong> (datagramPacketArray != <strong class="jxr_keyword">null</strong>) {
+<a class="jxr_linenumber" name="L544" href="#L544">544</a>                 datagramPacketArray.release();
+<a class="jxr_linenumber" name="L545" href="#L545">545</a>                 datagramPacketArray = <strong class="jxr_keyword">null</strong>;
+<a class="jxr_linenumber" name="L546" href="#L546">546</a>             }
+<a class="jxr_linenumber" name="L547" href="#L547">547</a>             events.free();
+<a class="jxr_linenumber" name="L548" href="#L548">548</a>         }
+<a class="jxr_linenumber" name="L549" href="#L549">549</a>     }
+<a class="jxr_linenumber" name="L550" href="#L550">550</a> 
+<a class="jxr_linenumber" name="L551" href="#L551">551</a>     <em class="jxr_javadoccomment">/**</em>
+<a class="jxr_linenumber" name="L552" href="#L552">552</a> <em class="jxr_javadoccomment">     * This method is intended for use by process checkpoint/restore</em>
+<a class="jxr_linenumber" name="L553" href="#L553">553</a> <em class="jxr_javadoccomment">     * integration, such as OpenJDK CRaC.</em>
+<a class="jxr_linenumber" name="L554" href="#L554">554</a> <em class="jxr_javadoccomment">     * It's up to the caller to ensure that there is no concurrent use</em>
+<a class="jxr_linenumber" name="L555" href="#L555">555</a> <em class="jxr_javadoccomment">     * of the FDs while these are closed, e.g. by blocking the executor.</em>
+<a class="jxr_linenumber" name="L556" href="#L556">556</a> <em class="jxr_javadoccomment">     */</em>
+<a class="jxr_linenumber" name="L557" href="#L557">557</a>     @UnstableApi
+<a class="jxr_linenumber" name="L558" href="#L558">558</a>     <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">void</strong> closeFileDescriptors() {
+<a class="jxr_linenumber" name="L559" href="#L559">559</a>         <em class="jxr_comment">// Ensure any in-flight wakeup writes have been performed prior to closing eventFd.</em>
+<a class="jxr_linenumber" name="L560" href="#L560">560</a>         <strong class="jxr_keyword">while</strong> (pendingWakeup) {
+<a class="jxr_linenumber" name="L561" href="#L561">561</a>             <strong class="jxr_keyword">try</strong> {
+<a class="jxr_linenumber" name="L562" href="#L562">562</a>                 <strong class="jxr_keyword">int</strong> count = epollWaitTimeboxed();
+<a class="jxr_linenumber" name="L563" href="#L563">563</a>                 <strong class="jxr_keyword">if</strong> (count == 0) {
+<a class="jxr_linenumber" name="L564" href="#L564">564</a>                     <em class="jxr_comment">// We timed-out so assume that the write we're expecting isn't coming</em>
+<a class="jxr_linenumber" name="L565" href="#L565">565</a>                     <strong class="jxr_keyword">break</strong>;
+<a class="jxr_linenumber" name="L566" href="#L566">566</a>                 }
+<a class="jxr_linenumber" name="L567" href="#L567">567</a>                 <strong class="jxr_keyword">for</strong> (<strong class="jxr_keyword">int</strong> i = 0; i &lt; count; i++) {
+<a class="jxr_linenumber" name="L568" href="#L568">568</a>                     <strong class="jxr_keyword">if</strong> (events.fd(i) == eventFd.intValue()) {
+<a class="jxr_linenumber" name="L569" href="#L569">569</a>                         pendingWakeup = false;
+<a class="jxr_linenumber" name="L570" href="#L570">570</a>                         <strong class="jxr_keyword">break</strong>;
+<a class="jxr_linenumber" name="L571" href="#L571">571</a>                     }
+<a class="jxr_linenumber" name="L572" href="#L572">572</a>                 }
+<a class="jxr_linenumber" name="L573" href="#L573">573</a>             } <strong class="jxr_keyword">catch</strong> (IOException ignore) {
+<a class="jxr_linenumber" name="L574" href="#L574">574</a>                 <em class="jxr_comment">// ignore</em>
+<a class="jxr_linenumber" name="L575" href="#L575">575</a>             }
+<a class="jxr_linenumber" name="L576" href="#L576">576</a>         }
+<a class="jxr_linenumber" name="L577" href="#L577">577</a>         <strong class="jxr_keyword">try</strong> {
+<a class="jxr_linenumber" name="L578" href="#L578">578</a>             eventFd.close();
+<a class="jxr_linenumber" name="L579" href="#L579">579</a>         } <strong class="jxr_keyword">catch</strong> (IOException e) {
+<a class="jxr_linenumber" name="L580" href="#L580">580</a>             logger.warn(<span class="jxr_string">"Failed to close the event fd."</span>, e);
+<a class="jxr_linenumber" name="L581" href="#L581">581</a>         }
+<a class="jxr_linenumber" name="L582" href="#L582">582</a>         <strong class="jxr_keyword">try</strong> {
+<a class="jxr_linenumber" name="L583" href="#L583">583</a>             timerFd.close();
+<a class="jxr_linenumber" name="L584" href="#L584">584</a>         } <strong class="jxr_keyword">catch</strong> (IOException e) {
+<a class="jxr_linenumber" name="L585" href="#L585">585</a>             logger.warn(<span class="jxr_string">"Failed to close the timer fd."</span>, e);
+<a class="jxr_linenumber" name="L586" href="#L586">586</a>         }
+<a class="jxr_linenumber" name="L587" href="#L587">587</a> 
+<a class="jxr_linenumber" name="L588" href="#L588">588</a>         <strong class="jxr_keyword">try</strong> {
+<a class="jxr_linenumber" name="L589" href="#L589">589</a>             epollFd.close();
+<a class="jxr_linenumber" name="L590" href="#L590">590</a>         } <strong class="jxr_keyword">catch</strong> (IOException e) {
+<a class="jxr_linenumber" name="L591" href="#L591">591</a>             logger.warn(<span class="jxr_string">"Failed to close the epoll fd."</span>, e);
+<a class="jxr_linenumber" name="L592" href="#L592">592</a>         }
+<a class="jxr_linenumber" name="L593" href="#L593">593</a>     }
+<a class="jxr_linenumber" name="L594" href="#L594">594</a> }
 </pre>
 <hr/>
 <div id="footer">Copyright &#169; 2008&#x2013;2026 <a href="https://netty.io/">The Netty Project</a>. All rights reserved.</div>

@@ -1372,132 +1372,137 @@
 <a class="jxr_linenumber" name="L1364" href="#L1364">1364</a>             <strong class="jxr_keyword">for</strong> (<strong class="jxr_keyword">int</strong> i = 0; i &lt; certs.length; i++) {
 <a class="jxr_linenumber" name="L1365" href="#L1365">1365</a>                 <strong class="jxr_keyword">try</strong> (InputStream is = <strong class="jxr_keyword">new</strong> <a name="ByteBufInputStream" href="../../../../io/netty/buffer/ByteBufInputStream.html#ByteBufInputStream">ByteBufInputStream</a>(certs[i], false)) {
 <a class="jxr_linenumber" name="L1366" href="#L1366">1366</a>                     x509Certs[i] = (X509Certificate) cf.generateCertificate(is);
-<a class="jxr_linenumber" name="L1367" href="#L1367">1367</a>                 } <strong class="jxr_keyword">catch</strong> (IOException e) {
-<a class="jxr_linenumber" name="L1368" href="#L1368">1368</a>                     <em class="jxr_comment">// This is not expected to happen, but re-throw in case it does.</em>
-<a class="jxr_linenumber" name="L1369" href="#L1369">1369</a>                     <strong class="jxr_keyword">throw</strong> <strong class="jxr_keyword">new</strong> RuntimeException(e);
-<a class="jxr_linenumber" name="L1370" href="#L1370">1370</a>                 }
-<a class="jxr_linenumber" name="L1371" href="#L1371">1371</a>             }
-<a class="jxr_linenumber" name="L1372" href="#L1372">1372</a>         } <strong class="jxr_keyword">finally</strong> {
-<a class="jxr_linenumber" name="L1373" href="#L1373">1373</a>             <strong class="jxr_keyword">for</strong> (<a name="ByteBuf" href="../../../../io/netty/buffer/ByteBuf.html#ByteBuf">ByteBuf</a> buf: certs) {
-<a class="jxr_linenumber" name="L1374" href="#L1374">1374</a>                 buf.release();
-<a class="jxr_linenumber" name="L1375" href="#L1375">1375</a>             }
-<a class="jxr_linenumber" name="L1376" href="#L1376">1376</a>         }
-<a class="jxr_linenumber" name="L1377" href="#L1377">1377</a>         <strong class="jxr_keyword">return</strong> x509Certs;
-<a class="jxr_linenumber" name="L1378" href="#L1378">1378</a>     }
-<a class="jxr_linenumber" name="L1379" href="#L1379">1379</a> 
-<a class="jxr_linenumber" name="L1380" href="#L1380">1380</a>     <strong class="jxr_keyword">protected</strong> <strong class="jxr_keyword">static</strong> TrustManagerFactory buildTrustManagerFactory(
-<a class="jxr_linenumber" name="L1381" href="#L1381">1381</a>             X509Certificate[] certCollection, TrustManagerFactory trustManagerFactory, String keyStoreType)
-<a class="jxr_linenumber" name="L1382" href="#L1382">1382</a>             <strong class="jxr_keyword">throws</strong> NoSuchAlgorithmException, CertificateException, KeyStoreException, IOException {
-<a class="jxr_linenumber" name="L1383" href="#L1383">1383</a>         <strong class="jxr_keyword">if</strong> (keyStoreType == <strong class="jxr_keyword">null</strong>) {
-<a class="jxr_linenumber" name="L1384" href="#L1384">1384</a>             keyStoreType = KeyStore.getDefaultType();
-<a class="jxr_linenumber" name="L1385" href="#L1385">1385</a>         }
-<a class="jxr_linenumber" name="L1386" href="#L1386">1386</a>         <strong class="jxr_keyword">final</strong> KeyStore ks = KeyStore.getInstance(keyStoreType);
-<a class="jxr_linenumber" name="L1387" href="#L1387">1387</a>         ks.load(<strong class="jxr_keyword">null</strong>, <strong class="jxr_keyword">null</strong>);
-<a class="jxr_linenumber" name="L1388" href="#L1388">1388</a> 
-<a class="jxr_linenumber" name="L1389" href="#L1389">1389</a>         <strong class="jxr_keyword">int</strong> i = 1;
-<a class="jxr_linenumber" name="L1390" href="#L1390">1390</a>         <strong class="jxr_keyword">for</strong> (X509Certificate cert: certCollection) {
-<a class="jxr_linenumber" name="L1391" href="#L1391">1391</a>             String alias = Integer.toString(i);
-<a class="jxr_linenumber" name="L1392" href="#L1392">1392</a>             ks.setCertificateEntry(alias, cert);
-<a class="jxr_linenumber" name="L1393" href="#L1393">1393</a>             i++;
-<a class="jxr_linenumber" name="L1394" href="#L1394">1394</a>         }
-<a class="jxr_linenumber" name="L1395" href="#L1395">1395</a> 
-<a class="jxr_linenumber" name="L1396" href="#L1396">1396</a>         <em class="jxr_comment">// Set up trust manager factory to use our key store.</em>
-<a class="jxr_linenumber" name="L1397" href="#L1397">1397</a>         <strong class="jxr_keyword">if</strong> (trustManagerFactory == <strong class="jxr_keyword">null</strong>) {
-<a class="jxr_linenumber" name="L1398" href="#L1398">1398</a>             trustManagerFactory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+<a class="jxr_linenumber" name="L1367" href="#L1367">1367</a>                     <strong class="jxr_keyword">if</strong> (certs[i].isReadable()) {
+<a class="jxr_linenumber" name="L1368" href="#L1368">1368</a>                         <em class="jxr_comment">// Each PEM block must contain exactly one certificate. Trailing data could for example be</em>
+<a class="jxr_linenumber" name="L1369" href="#L1369">1369</a>                         <em class="jxr_comment">// OpenSSL trust settings (X509_CERT_AUX) that we would otherwise silently ignore.</em>
+<a class="jxr_linenumber" name="L1370" href="#L1370">1370</a>                         <strong class="jxr_keyword">throw</strong> <strong class="jxr_keyword">new</strong> CertificateException(<span class="jxr_string">"Unexpected data after the certificate in PEM block"</span>);
+<a class="jxr_linenumber" name="L1371" href="#L1371">1371</a>                     }
+<a class="jxr_linenumber" name="L1372" href="#L1372">1372</a>                 } <strong class="jxr_keyword">catch</strong> (IOException e) {
+<a class="jxr_linenumber" name="L1373" href="#L1373">1373</a>                     <em class="jxr_comment">// This is not expected to happen, but re-throw in case it does.</em>
+<a class="jxr_linenumber" name="L1374" href="#L1374">1374</a>                     <strong class="jxr_keyword">throw</strong> <strong class="jxr_keyword">new</strong> RuntimeException(e);
+<a class="jxr_linenumber" name="L1375" href="#L1375">1375</a>                 }
+<a class="jxr_linenumber" name="L1376" href="#L1376">1376</a>             }
+<a class="jxr_linenumber" name="L1377" href="#L1377">1377</a>         } <strong class="jxr_keyword">finally</strong> {
+<a class="jxr_linenumber" name="L1378" href="#L1378">1378</a>             <strong class="jxr_keyword">for</strong> (<a name="ByteBuf" href="../../../../io/netty/buffer/ByteBuf.html#ByteBuf">ByteBuf</a> buf: certs) {
+<a class="jxr_linenumber" name="L1379" href="#L1379">1379</a>                 buf.release();
+<a class="jxr_linenumber" name="L1380" href="#L1380">1380</a>             }
+<a class="jxr_linenumber" name="L1381" href="#L1381">1381</a>         }
+<a class="jxr_linenumber" name="L1382" href="#L1382">1382</a>         <strong class="jxr_keyword">return</strong> x509Certs;
+<a class="jxr_linenumber" name="L1383" href="#L1383">1383</a>     }
+<a class="jxr_linenumber" name="L1384" href="#L1384">1384</a> 
+<a class="jxr_linenumber" name="L1385" href="#L1385">1385</a>     <strong class="jxr_keyword">protected</strong> <strong class="jxr_keyword">static</strong> TrustManagerFactory buildTrustManagerFactory(
+<a class="jxr_linenumber" name="L1386" href="#L1386">1386</a>             X509Certificate[] certCollection, TrustManagerFactory trustManagerFactory, String keyStoreType)
+<a class="jxr_linenumber" name="L1387" href="#L1387">1387</a>             <strong class="jxr_keyword">throws</strong> NoSuchAlgorithmException, CertificateException, KeyStoreException, IOException {
+<a class="jxr_linenumber" name="L1388" href="#L1388">1388</a>         <strong class="jxr_keyword">if</strong> (keyStoreType == <strong class="jxr_keyword">null</strong>) {
+<a class="jxr_linenumber" name="L1389" href="#L1389">1389</a>             keyStoreType = KeyStore.getDefaultType();
+<a class="jxr_linenumber" name="L1390" href="#L1390">1390</a>         }
+<a class="jxr_linenumber" name="L1391" href="#L1391">1391</a>         <strong class="jxr_keyword">final</strong> KeyStore ks = KeyStore.getInstance(keyStoreType);
+<a class="jxr_linenumber" name="L1392" href="#L1392">1392</a>         ks.load(<strong class="jxr_keyword">null</strong>, <strong class="jxr_keyword">null</strong>);
+<a class="jxr_linenumber" name="L1393" href="#L1393">1393</a> 
+<a class="jxr_linenumber" name="L1394" href="#L1394">1394</a>         <strong class="jxr_keyword">int</strong> i = 1;
+<a class="jxr_linenumber" name="L1395" href="#L1395">1395</a>         <strong class="jxr_keyword">for</strong> (X509Certificate cert: certCollection) {
+<a class="jxr_linenumber" name="L1396" href="#L1396">1396</a>             String alias = Integer.toString(i);
+<a class="jxr_linenumber" name="L1397" href="#L1397">1397</a>             ks.setCertificateEntry(alias, cert);
+<a class="jxr_linenumber" name="L1398" href="#L1398">1398</a>             i++;
 <a class="jxr_linenumber" name="L1399" href="#L1399">1399</a>         }
-<a class="jxr_linenumber" name="L1400" href="#L1400">1400</a>         trustManagerFactory.init(ks);
-<a class="jxr_linenumber" name="L1401" href="#L1401">1401</a> 
-<a class="jxr_linenumber" name="L1402" href="#L1402">1402</a>         <strong class="jxr_keyword">return</strong> trustManagerFactory;
-<a class="jxr_linenumber" name="L1403" href="#L1403">1403</a>     }
-<a class="jxr_linenumber" name="L1404" href="#L1404">1404</a> 
-<a class="jxr_linenumber" name="L1405" href="#L1405">1405</a>     <strong class="jxr_keyword">static</strong> PrivateKey toPrivateKeyInternal(File keyFile, String keyPassword) <strong class="jxr_keyword">throws</strong> SSLException {
-<a class="jxr_linenumber" name="L1406" href="#L1406">1406</a>         <strong class="jxr_keyword">try</strong> {
-<a class="jxr_linenumber" name="L1407" href="#L1407">1407</a>             <strong class="jxr_keyword">return</strong> toPrivateKey(keyFile, keyPassword);
-<a class="jxr_linenumber" name="L1408" href="#L1408">1408</a>         } <strong class="jxr_keyword">catch</strong> (Exception e) {
-<a class="jxr_linenumber" name="L1409" href="#L1409">1409</a>             <strong class="jxr_keyword">throw</strong> <strong class="jxr_keyword">new</strong> SSLException(e);
-<a class="jxr_linenumber" name="L1410" href="#L1410">1410</a>         }
-<a class="jxr_linenumber" name="L1411" href="#L1411">1411</a>     }
-<a class="jxr_linenumber" name="L1412" href="#L1412">1412</a> 
-<a class="jxr_linenumber" name="L1413" href="#L1413">1413</a>     <strong class="jxr_keyword">static</strong> X509Certificate[] toX509CertificatesInternal(File file) <strong class="jxr_keyword">throws</strong> SSLException {
-<a class="jxr_linenumber" name="L1414" href="#L1414">1414</a>         <strong class="jxr_keyword">try</strong> {
-<a class="jxr_linenumber" name="L1415" href="#L1415">1415</a>             <strong class="jxr_keyword">return</strong> toX509Certificates(file);
-<a class="jxr_linenumber" name="L1416" href="#L1416">1416</a>         } <strong class="jxr_keyword">catch</strong> (CertificateException e) {
-<a class="jxr_linenumber" name="L1417" href="#L1417">1417</a>             <strong class="jxr_keyword">throw</strong> <strong class="jxr_keyword">new</strong> SSLException(e);
-<a class="jxr_linenumber" name="L1418" href="#L1418">1418</a>         }
-<a class="jxr_linenumber" name="L1419" href="#L1419">1419</a>     }
-<a class="jxr_linenumber" name="L1420" href="#L1420">1420</a> 
-<a class="jxr_linenumber" name="L1421" href="#L1421">1421</a>     <strong class="jxr_keyword">protected</strong> <strong class="jxr_keyword">static</strong> KeyManagerFactory buildKeyManagerFactory(X509Certificate[] certChainFile,
-<a class="jxr_linenumber" name="L1422" href="#L1422">1422</a>                                                     String keyAlgorithm, PrivateKey key,
-<a class="jxr_linenumber" name="L1423" href="#L1423">1423</a>                                                     String keyPassword, KeyManagerFactory kmf,
-<a class="jxr_linenumber" name="L1424" href="#L1424">1424</a>                                                     String keyStore)
-<a class="jxr_linenumber" name="L1425" href="#L1425">1425</a>             <strong class="jxr_keyword">throws</strong> KeyStoreException, NoSuchAlgorithmException, IOException,
-<a class="jxr_linenumber" name="L1426" href="#L1426">1426</a>             CertificateException, UnrecoverableKeyException {
-<a class="jxr_linenumber" name="L1427" href="#L1427">1427</a>         <strong class="jxr_keyword">if</strong> (keyAlgorithm == <strong class="jxr_keyword">null</strong>) {
-<a class="jxr_linenumber" name="L1428" href="#L1428">1428</a>             keyAlgorithm = KeyManagerFactory.getDefaultAlgorithm();
-<a class="jxr_linenumber" name="L1429" href="#L1429">1429</a>         }
-<a class="jxr_linenumber" name="L1430" href="#L1430">1430</a>         <strong class="jxr_keyword">char</strong>[] keyPasswordChars = keyStorePassword(keyPassword);
-<a class="jxr_linenumber" name="L1431" href="#L1431">1431</a>         KeyStore ks = buildKeyStore(certChainFile, key, keyPasswordChars, keyStore);
-<a class="jxr_linenumber" name="L1432" href="#L1432">1432</a>         <strong class="jxr_keyword">return</strong> buildKeyManagerFactory(ks, keyAlgorithm, keyPasswordChars, kmf);
-<a class="jxr_linenumber" name="L1433" href="#L1433">1433</a>     }
-<a class="jxr_linenumber" name="L1434" href="#L1434">1434</a> 
-<a class="jxr_linenumber" name="L1435" href="#L1435">1435</a>     <strong class="jxr_keyword">static</strong> KeyManagerFactory buildKeyManagerFactory(KeyStore ks,
-<a class="jxr_linenumber" name="L1436" href="#L1436">1436</a>                                                     String keyAlgorithm,
-<a class="jxr_linenumber" name="L1437" href="#L1437">1437</a>                                                     <strong class="jxr_keyword">char</strong>[] keyPasswordChars, KeyManagerFactory kmf)
-<a class="jxr_linenumber" name="L1438" href="#L1438">1438</a>             <strong class="jxr_keyword">throws</strong> KeyStoreException, NoSuchAlgorithmException, UnrecoverableKeyException {
-<a class="jxr_linenumber" name="L1439" href="#L1439">1439</a>         <em class="jxr_comment">// Set up key manager factory to use our key store</em>
-<a class="jxr_linenumber" name="L1440" href="#L1440">1440</a>         <strong class="jxr_keyword">if</strong> (kmf == <strong class="jxr_keyword">null</strong>) {
-<a class="jxr_linenumber" name="L1441" href="#L1441">1441</a>             <strong class="jxr_keyword">if</strong> (keyAlgorithm == <strong class="jxr_keyword">null</strong>) {
-<a class="jxr_linenumber" name="L1442" href="#L1442">1442</a>                 keyAlgorithm = KeyManagerFactory.getDefaultAlgorithm();
-<a class="jxr_linenumber" name="L1443" href="#L1443">1443</a>             }
-<a class="jxr_linenumber" name="L1444" href="#L1444">1444</a>             kmf = KeyManagerFactory.getInstance(keyAlgorithm);
-<a class="jxr_linenumber" name="L1445" href="#L1445">1445</a>         }
-<a class="jxr_linenumber" name="L1446" href="#L1446">1446</a>         kmf.init(ks, keyPasswordChars);
-<a class="jxr_linenumber" name="L1447" href="#L1447">1447</a> 
-<a class="jxr_linenumber" name="L1448" href="#L1448">1448</a>         <strong class="jxr_keyword">return</strong> kmf;
-<a class="jxr_linenumber" name="L1449" href="#L1449">1449</a>     }
-<a class="jxr_linenumber" name="L1450" href="#L1450">1450</a> 
-<a class="jxr_linenumber" name="L1451" href="#L1451">1451</a>     <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">char</strong>[] keyStorePassword(String keyPassword) {
-<a class="jxr_linenumber" name="L1452" href="#L1452">1452</a>         <strong class="jxr_keyword">return</strong> keyPassword == <strong class="jxr_keyword">null</strong> ? EmptyArrays.EMPTY_CHARS : keyPassword.toCharArray();
-<a class="jxr_linenumber" name="L1453" href="#L1453">1453</a>     }
-<a class="jxr_linenumber" name="L1454" href="#L1454">1454</a> 
-<a class="jxr_linenumber" name="L1455" href="#L1455">1455</a>     <em class="jxr_javadoccomment">/**</em>
-<a class="jxr_linenumber" name="L1456" href="#L1456">1456</a> <em class="jxr_javadoccomment">     * Derives the {@code session_id_context} for a server context from the material that determines which clients</em>
-<a class="jxr_linenumber" name="L1457" href="#L1457">1457</a> <em class="jxr_javadoccomment">     * it accepts: the {@link ClientAuth} mode, the certificate chain it presents and the certificates it trusts.</em>
-<a class="jxr_linenumber" name="L1458" href="#L1458">1458</a> <em class="jxr_javadoccomment">     * &lt;p&gt;</em>
-<a class="jxr_linenumber" name="L1459" href="#L1459">1459</a> <em class="jxr_javadoccomment">     * The {@code session_id_context} scopes session resumption: a session (and therefore its client-authentication</em>
-<a class="jxr_linenumber" name="L1460" href="#L1460">1460</a> <em class="jxr_javadoccomment">     * state) can only be resumed by a context that uses the same {@code session_id_context}. It must hence differ</em>
-<a class="jxr_linenumber" name="L1461" href="#L1461">1461</a> <em class="jxr_javadoccomment">     * between contexts which, when sharing a session cache or session-ticket keys, must not accept each others</em>
-<a class="jxr_linenumber" name="L1462" href="#L1462">1462</a> <em class="jxr_javadoccomment">     * sessions (for example because they use a different {@link ClientAuth} mode or trust configuration), but it</em>
-<a class="jxr_linenumber" name="L1463" href="#L1463">1463</a> <em class="jxr_javadoccomment">     * should be the same for contexts that are configured identically (for example on different nodes of a cluster</em>
-<a class="jxr_linenumber" name="L1464" href="#L1464">1464</a> <em class="jxr_javadoccomment">     * that share session-ticket keys), so resumption keeps working between them.</em>
-<a class="jxr_linenumber" name="L1465" href="#L1465">1465</a> <em class="jxr_javadoccomment">     * See &lt;a href="<a href="https://www.openssl.org/docs/man1.1.1/man3/SSL_CTX_set_session_id_context.html" target="alexandria_uri">https://www.openssl.org/docs/man1.1.1/man3/SSL_CTX_set_session_id_context.html</a>"&gt;</em>
-<a class="jxr_linenumber" name="L1466" href="#L1466">1466</a> <em class="jxr_javadoccomment">     * SSL_CTX_set_session_id_context&lt;/a&gt; and</em>
-<a class="jxr_linenumber" name="L1467" href="#L1467">1467</a> <em class="jxr_javadoccomment">     * &lt;a href="<a href="https://github.com/netty/netty/security/advisories/GHSA-6xv6-9mgg-mfvc" target="alexandria_uri">https://github.com/netty/netty/security/advisories/GHSA-6xv6-9mgg-mfvc</a>"&gt;GHSA-6xv6-9mgg-mfvc&lt;/a&gt;.</em>
-<a class="jxr_linenumber" name="L1468" href="#L1468">1468</a> <em class="jxr_javadoccomment">     *</em>
-<a class="jxr_linenumber" name="L1469" href="#L1469">1469</a> <em class="jxr_javadoccomment">     * @param clientAuth         the {@link ClientAuth} mode of the context.</em>
-<a class="jxr_linenumber" name="L1470" href="#L1470">1470</a> <em class="jxr_javadoccomment">     * @param keyCertChain       the certificate chain the context presents, or {@code null} if unknown.</em>
-<a class="jxr_linenumber" name="L1471" href="#L1471">1471</a> <em class="jxr_javadoccomment">     * @param trustCertCollection the certificates the context trusts, or {@code null} if it uses the default.</em>
-<a class="jxr_linenumber" name="L1472" href="#L1472">1472</a> <em class="jxr_javadoccomment">     * @param opaque             {@code true} if parts of the configuration (like a custom</em>
-<a class="jxr_linenumber" name="L1473" href="#L1473">1473</a> <em class="jxr_javadoccomment">     *                           {@link TrustManagerFactory}) can not be digested. As we then can not tell if two</em>
-<a class="jxr_linenumber" name="L1474" href="#L1474">1474</a> <em class="jxr_javadoccomment">     *                           contexts behave the same, a random salt is mixed in so the result is unique to the</em>
-<a class="jxr_linenumber" name="L1475" href="#L1475">1475</a> <em class="jxr_javadoccomment">     *                           context.</em>
-<a class="jxr_linenumber" name="L1476" href="#L1476">1476</a> <em class="jxr_javadoccomment">     * @return                   at most 32 bytes that are suitable to be used as {@code session_id_context}.</em>
-<a class="jxr_linenumber" name="L1477" href="#L1477">1477</a> <em class="jxr_javadoccomment">     * @deprecated               Deprecated in favor of the {@link SessionIdContextBuilder}.</em>
-<a class="jxr_linenumber" name="L1478" href="#L1478">1478</a> <em class="jxr_javadoccomment">     */</em>
-<a class="jxr_linenumber" name="L1479" href="#L1479">1479</a>     @Deprecated
-<a class="jxr_linenumber" name="L1480" href="#L1480">1480</a>     @UnstableApi
-<a class="jxr_linenumber" name="L1481" href="#L1481">1481</a>     <strong class="jxr_keyword">protected</strong> <strong class="jxr_keyword">static</strong> byte[] deriveSessionIdContext(<a name="ClientAuth" href="../../../../io/netty/handler/ssl/ClientAuth.html#ClientAuth">ClientAuth</a> clientAuth, X509Certificate[] keyCertChain,
-<a class="jxr_linenumber" name="L1482" href="#L1482">1482</a>                                                    X509Certificate[] trustCertCollection, <strong class="jxr_keyword">boolean</strong> opaque) {
-<a class="jxr_linenumber" name="L1483" href="#L1483">1483</a>         <strong class="jxr_keyword">if</strong> (opaque) {
-<a class="jxr_linenumber" name="L1484" href="#L1484">1484</a>             <strong class="jxr_keyword">return</strong> SessionIdContextBuilder.randomSessionIdContext().build();
-<a class="jxr_linenumber" name="L1485" href="#L1485">1485</a>         }
-<a class="jxr_linenumber" name="L1486" href="#L1486">1486</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="SessionIdContextBuilder" href="../../../../io/netty/handler/ssl/SessionIdContextBuilder.html#SessionIdContextBuilder">SessionIdContextBuilder</a>(<strong class="jxr_keyword">new</strong> <a name="SecureObjectIdentityHash" href="../../../../io/netty/util/SecureObjectIdentityHash.html#SecureObjectIdentityHash">SecureObjectIdentityHash</a>())
-<a class="jxr_linenumber" name="L1487" href="#L1487">1487</a>             .setClientAuth(clientAuth)
-<a class="jxr_linenumber" name="L1488" href="#L1488">1488</a>             .setKeyCertificateChain(keyCertChain)
-<a class="jxr_linenumber" name="L1489" href="#L1489">1489</a>             .setTrustedCertificates(trustCertCollection)
-<a class="jxr_linenumber" name="L1490" href="#L1490">1490</a>             .build();
-<a class="jxr_linenumber" name="L1491" href="#L1491">1491</a>     }
-<a class="jxr_linenumber" name="L1492" href="#L1492">1492</a> }
+<a class="jxr_linenumber" name="L1400" href="#L1400">1400</a> 
+<a class="jxr_linenumber" name="L1401" href="#L1401">1401</a>         <em class="jxr_comment">// Set up trust manager factory to use our key store.</em>
+<a class="jxr_linenumber" name="L1402" href="#L1402">1402</a>         <strong class="jxr_keyword">if</strong> (trustManagerFactory == <strong class="jxr_keyword">null</strong>) {
+<a class="jxr_linenumber" name="L1403" href="#L1403">1403</a>             trustManagerFactory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+<a class="jxr_linenumber" name="L1404" href="#L1404">1404</a>         }
+<a class="jxr_linenumber" name="L1405" href="#L1405">1405</a>         trustManagerFactory.init(ks);
+<a class="jxr_linenumber" name="L1406" href="#L1406">1406</a> 
+<a class="jxr_linenumber" name="L1407" href="#L1407">1407</a>         <strong class="jxr_keyword">return</strong> trustManagerFactory;
+<a class="jxr_linenumber" name="L1408" href="#L1408">1408</a>     }
+<a class="jxr_linenumber" name="L1409" href="#L1409">1409</a> 
+<a class="jxr_linenumber" name="L1410" href="#L1410">1410</a>     <strong class="jxr_keyword">static</strong> PrivateKey toPrivateKeyInternal(File keyFile, String keyPassword) <strong class="jxr_keyword">throws</strong> SSLException {
+<a class="jxr_linenumber" name="L1411" href="#L1411">1411</a>         <strong class="jxr_keyword">try</strong> {
+<a class="jxr_linenumber" name="L1412" href="#L1412">1412</a>             <strong class="jxr_keyword">return</strong> toPrivateKey(keyFile, keyPassword);
+<a class="jxr_linenumber" name="L1413" href="#L1413">1413</a>         } <strong class="jxr_keyword">catch</strong> (Exception e) {
+<a class="jxr_linenumber" name="L1414" href="#L1414">1414</a>             <strong class="jxr_keyword">throw</strong> <strong class="jxr_keyword">new</strong> SSLException(e);
+<a class="jxr_linenumber" name="L1415" href="#L1415">1415</a>         }
+<a class="jxr_linenumber" name="L1416" href="#L1416">1416</a>     }
+<a class="jxr_linenumber" name="L1417" href="#L1417">1417</a> 
+<a class="jxr_linenumber" name="L1418" href="#L1418">1418</a>     <strong class="jxr_keyword">static</strong> X509Certificate[] toX509CertificatesInternal(File file) <strong class="jxr_keyword">throws</strong> SSLException {
+<a class="jxr_linenumber" name="L1419" href="#L1419">1419</a>         <strong class="jxr_keyword">try</strong> {
+<a class="jxr_linenumber" name="L1420" href="#L1420">1420</a>             <strong class="jxr_keyword">return</strong> toX509Certificates(file);
+<a class="jxr_linenumber" name="L1421" href="#L1421">1421</a>         } <strong class="jxr_keyword">catch</strong> (CertificateException e) {
+<a class="jxr_linenumber" name="L1422" href="#L1422">1422</a>             <strong class="jxr_keyword">throw</strong> <strong class="jxr_keyword">new</strong> SSLException(e);
+<a class="jxr_linenumber" name="L1423" href="#L1423">1423</a>         }
+<a class="jxr_linenumber" name="L1424" href="#L1424">1424</a>     }
+<a class="jxr_linenumber" name="L1425" href="#L1425">1425</a> 
+<a class="jxr_linenumber" name="L1426" href="#L1426">1426</a>     <strong class="jxr_keyword">protected</strong> <strong class="jxr_keyword">static</strong> KeyManagerFactory buildKeyManagerFactory(X509Certificate[] certChainFile,
+<a class="jxr_linenumber" name="L1427" href="#L1427">1427</a>                                                     String keyAlgorithm, PrivateKey key,
+<a class="jxr_linenumber" name="L1428" href="#L1428">1428</a>                                                     String keyPassword, KeyManagerFactory kmf,
+<a class="jxr_linenumber" name="L1429" href="#L1429">1429</a>                                                     String keyStore)
+<a class="jxr_linenumber" name="L1430" href="#L1430">1430</a>             <strong class="jxr_keyword">throws</strong> KeyStoreException, NoSuchAlgorithmException, IOException,
+<a class="jxr_linenumber" name="L1431" href="#L1431">1431</a>             CertificateException, UnrecoverableKeyException {
+<a class="jxr_linenumber" name="L1432" href="#L1432">1432</a>         <strong class="jxr_keyword">if</strong> (keyAlgorithm == <strong class="jxr_keyword">null</strong>) {
+<a class="jxr_linenumber" name="L1433" href="#L1433">1433</a>             keyAlgorithm = KeyManagerFactory.getDefaultAlgorithm();
+<a class="jxr_linenumber" name="L1434" href="#L1434">1434</a>         }
+<a class="jxr_linenumber" name="L1435" href="#L1435">1435</a>         <strong class="jxr_keyword">char</strong>[] keyPasswordChars = keyStorePassword(keyPassword);
+<a class="jxr_linenumber" name="L1436" href="#L1436">1436</a>         KeyStore ks = buildKeyStore(certChainFile, key, keyPasswordChars, keyStore);
+<a class="jxr_linenumber" name="L1437" href="#L1437">1437</a>         <strong class="jxr_keyword">return</strong> buildKeyManagerFactory(ks, keyAlgorithm, keyPasswordChars, kmf);
+<a class="jxr_linenumber" name="L1438" href="#L1438">1438</a>     }
+<a class="jxr_linenumber" name="L1439" href="#L1439">1439</a> 
+<a class="jxr_linenumber" name="L1440" href="#L1440">1440</a>     <strong class="jxr_keyword">static</strong> KeyManagerFactory buildKeyManagerFactory(KeyStore ks,
+<a class="jxr_linenumber" name="L1441" href="#L1441">1441</a>                                                     String keyAlgorithm,
+<a class="jxr_linenumber" name="L1442" href="#L1442">1442</a>                                                     <strong class="jxr_keyword">char</strong>[] keyPasswordChars, KeyManagerFactory kmf)
+<a class="jxr_linenumber" name="L1443" href="#L1443">1443</a>             <strong class="jxr_keyword">throws</strong> KeyStoreException, NoSuchAlgorithmException, UnrecoverableKeyException {
+<a class="jxr_linenumber" name="L1444" href="#L1444">1444</a>         <em class="jxr_comment">// Set up key manager factory to use our key store</em>
+<a class="jxr_linenumber" name="L1445" href="#L1445">1445</a>         <strong class="jxr_keyword">if</strong> (kmf == <strong class="jxr_keyword">null</strong>) {
+<a class="jxr_linenumber" name="L1446" href="#L1446">1446</a>             <strong class="jxr_keyword">if</strong> (keyAlgorithm == <strong class="jxr_keyword">null</strong>) {
+<a class="jxr_linenumber" name="L1447" href="#L1447">1447</a>                 keyAlgorithm = KeyManagerFactory.getDefaultAlgorithm();
+<a class="jxr_linenumber" name="L1448" href="#L1448">1448</a>             }
+<a class="jxr_linenumber" name="L1449" href="#L1449">1449</a>             kmf = KeyManagerFactory.getInstance(keyAlgorithm);
+<a class="jxr_linenumber" name="L1450" href="#L1450">1450</a>         }
+<a class="jxr_linenumber" name="L1451" href="#L1451">1451</a>         kmf.init(ks, keyPasswordChars);
+<a class="jxr_linenumber" name="L1452" href="#L1452">1452</a> 
+<a class="jxr_linenumber" name="L1453" href="#L1453">1453</a>         <strong class="jxr_keyword">return</strong> kmf;
+<a class="jxr_linenumber" name="L1454" href="#L1454">1454</a>     }
+<a class="jxr_linenumber" name="L1455" href="#L1455">1455</a> 
+<a class="jxr_linenumber" name="L1456" href="#L1456">1456</a>     <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">char</strong>[] keyStorePassword(String keyPassword) {
+<a class="jxr_linenumber" name="L1457" href="#L1457">1457</a>         <strong class="jxr_keyword">return</strong> keyPassword == <strong class="jxr_keyword">null</strong> ? EmptyArrays.EMPTY_CHARS : keyPassword.toCharArray();
+<a class="jxr_linenumber" name="L1458" href="#L1458">1458</a>     }
+<a class="jxr_linenumber" name="L1459" href="#L1459">1459</a> 
+<a class="jxr_linenumber" name="L1460" href="#L1460">1460</a>     <em class="jxr_javadoccomment">/**</em>
+<a class="jxr_linenumber" name="L1461" href="#L1461">1461</a> <em class="jxr_javadoccomment">     * Derives the {@code session_id_context} for a server context from the material that determines which clients</em>
+<a class="jxr_linenumber" name="L1462" href="#L1462">1462</a> <em class="jxr_javadoccomment">     * it accepts: the {@link ClientAuth} mode, the certificate chain it presents and the certificates it trusts.</em>
+<a class="jxr_linenumber" name="L1463" href="#L1463">1463</a> <em class="jxr_javadoccomment">     * &lt;p&gt;</em>
+<a class="jxr_linenumber" name="L1464" href="#L1464">1464</a> <em class="jxr_javadoccomment">     * The {@code session_id_context} scopes session resumption: a session (and therefore its client-authentication</em>
+<a class="jxr_linenumber" name="L1465" href="#L1465">1465</a> <em class="jxr_javadoccomment">     * state) can only be resumed by a context that uses the same {@code session_id_context}. It must hence differ</em>
+<a class="jxr_linenumber" name="L1466" href="#L1466">1466</a> <em class="jxr_javadoccomment">     * between contexts which, when sharing a session cache or session-ticket keys, must not accept each others</em>
+<a class="jxr_linenumber" name="L1467" href="#L1467">1467</a> <em class="jxr_javadoccomment">     * sessions (for example because they use a different {@link ClientAuth} mode or trust configuration), but it</em>
+<a class="jxr_linenumber" name="L1468" href="#L1468">1468</a> <em class="jxr_javadoccomment">     * should be the same for contexts that are configured identically (for example on different nodes of a cluster</em>
+<a class="jxr_linenumber" name="L1469" href="#L1469">1469</a> <em class="jxr_javadoccomment">     * that share session-ticket keys), so resumption keeps working between them.</em>
+<a class="jxr_linenumber" name="L1470" href="#L1470">1470</a> <em class="jxr_javadoccomment">     * See &lt;a href="<a href="https://www.openssl.org/docs/man1.1.1/man3/SSL_CTX_set_session_id_context.html" target="alexandria_uri">https://www.openssl.org/docs/man1.1.1/man3/SSL_CTX_set_session_id_context.html</a>"&gt;</em>
+<a class="jxr_linenumber" name="L1471" href="#L1471">1471</a> <em class="jxr_javadoccomment">     * SSL_CTX_set_session_id_context&lt;/a&gt; and</em>
+<a class="jxr_linenumber" name="L1472" href="#L1472">1472</a> <em class="jxr_javadoccomment">     * &lt;a href="<a href="https://github.com/netty/netty/security/advisories/GHSA-6xv6-9mgg-mfvc" target="alexandria_uri">https://github.com/netty/netty/security/advisories/GHSA-6xv6-9mgg-mfvc</a>"&gt;GHSA-6xv6-9mgg-mfvc&lt;/a&gt;.</em>
+<a class="jxr_linenumber" name="L1473" href="#L1473">1473</a> <em class="jxr_javadoccomment">     *</em>
+<a class="jxr_linenumber" name="L1474" href="#L1474">1474</a> <em class="jxr_javadoccomment">     * @param clientAuth         the {@link ClientAuth} mode of the context.</em>
+<a class="jxr_linenumber" name="L1475" href="#L1475">1475</a> <em class="jxr_javadoccomment">     * @param keyCertChain       the certificate chain the context presents, or {@code null} if unknown.</em>
+<a class="jxr_linenumber" name="L1476" href="#L1476">1476</a> <em class="jxr_javadoccomment">     * @param trustCertCollection the certificates the context trusts, or {@code null} if it uses the default.</em>
+<a class="jxr_linenumber" name="L1477" href="#L1477">1477</a> <em class="jxr_javadoccomment">     * @param opaque             {@code true} if parts of the configuration (like a custom</em>
+<a class="jxr_linenumber" name="L1478" href="#L1478">1478</a> <em class="jxr_javadoccomment">     *                           {@link TrustManagerFactory}) can not be digested. As we then can not tell if two</em>
+<a class="jxr_linenumber" name="L1479" href="#L1479">1479</a> <em class="jxr_javadoccomment">     *                           contexts behave the same, a random salt is mixed in so the result is unique to the</em>
+<a class="jxr_linenumber" name="L1480" href="#L1480">1480</a> <em class="jxr_javadoccomment">     *                           context.</em>
+<a class="jxr_linenumber" name="L1481" href="#L1481">1481</a> <em class="jxr_javadoccomment">     * @return                   at most 32 bytes that are suitable to be used as {@code session_id_context}.</em>
+<a class="jxr_linenumber" name="L1482" href="#L1482">1482</a> <em class="jxr_javadoccomment">     * @deprecated               Deprecated in favor of the {@link SessionIdContextBuilder}.</em>
+<a class="jxr_linenumber" name="L1483" href="#L1483">1483</a> <em class="jxr_javadoccomment">     */</em>
+<a class="jxr_linenumber" name="L1484" href="#L1484">1484</a>     @Deprecated
+<a class="jxr_linenumber" name="L1485" href="#L1485">1485</a>     @UnstableApi
+<a class="jxr_linenumber" name="L1486" href="#L1486">1486</a>     <strong class="jxr_keyword">protected</strong> <strong class="jxr_keyword">static</strong> byte[] deriveSessionIdContext(<a name="ClientAuth" href="../../../../io/netty/handler/ssl/ClientAuth.html#ClientAuth">ClientAuth</a> clientAuth, X509Certificate[] keyCertChain,
+<a class="jxr_linenumber" name="L1487" href="#L1487">1487</a>                                                    X509Certificate[] trustCertCollection, <strong class="jxr_keyword">boolean</strong> opaque) {
+<a class="jxr_linenumber" name="L1488" href="#L1488">1488</a>         <strong class="jxr_keyword">if</strong> (opaque) {
+<a class="jxr_linenumber" name="L1489" href="#L1489">1489</a>             <strong class="jxr_keyword">return</strong> SessionIdContextBuilder.randomSessionIdContext().build();
+<a class="jxr_linenumber" name="L1490" href="#L1490">1490</a>         }
+<a class="jxr_linenumber" name="L1491" href="#L1491">1491</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="SessionIdContextBuilder" href="../../../../io/netty/handler/ssl/SessionIdContextBuilder.html#SessionIdContextBuilder">SessionIdContextBuilder</a>(<strong class="jxr_keyword">new</strong> <a name="SecureObjectIdentityHash" href="../../../../io/netty/util/SecureObjectIdentityHash.html#SecureObjectIdentityHash">SecureObjectIdentityHash</a>())
+<a class="jxr_linenumber" name="L1492" href="#L1492">1492</a>             .setClientAuth(clientAuth)
+<a class="jxr_linenumber" name="L1493" href="#L1493">1493</a>             .setKeyCertificateChain(keyCertChain)
+<a class="jxr_linenumber" name="L1494" href="#L1494">1494</a>             .setTrustedCertificates(trustCertCollection)
+<a class="jxr_linenumber" name="L1495" href="#L1495">1495</a>             .build();
+<a class="jxr_linenumber" name="L1496" href="#L1496">1496</a>     }
+<a class="jxr_linenumber" name="L1497" href="#L1497">1497</a> }
 </pre>
 <hr/>
 <div id="footer">© 2008–2026 <a href="https://netty.io/">The Netty Project</a></div>

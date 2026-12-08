@@ -349,11 +349,22 @@
 <a class="jxr_linenumber" name="L341" href="#L341">341</a>             <strong class="jxr_keyword">if</strong> (state.compareAndSet(NONE, SUBMITTED)) {
 <a class="jxr_linenumber" name="L342" href="#L342">342</a>                 <em class="jxr_comment">// Actually it could happen that the runnable was picked up in between but we not care to much and just</em>
 <a class="jxr_linenumber" name="L343" href="#L343">343</a>                 <em class="jxr_comment">// execute ourself. At worst this will be a NOOP when run() is called.</em>
-<a class="jxr_linenumber" name="L344" href="#L344">344</a>                 executor.execute(<strong class="jxr_keyword">this</strong>);
-<a class="jxr_linenumber" name="L345" href="#L345">345</a>             }
-<a class="jxr_linenumber" name="L346" href="#L346">346</a>         }
-<a class="jxr_linenumber" name="L347" href="#L347">347</a>     }
-<a class="jxr_linenumber" name="L348" href="#L348">348</a> }
+<a class="jxr_linenumber" name="L344" href="#L344">344</a>                 <strong class="jxr_keyword">boolean</strong> submitted = false;
+<a class="jxr_linenumber" name="L345" href="#L345">345</a>                 <strong class="jxr_keyword">try</strong> {
+<a class="jxr_linenumber" name="L346" href="#L346">346</a>                     executor.execute(<strong class="jxr_keyword">this</strong>);
+<a class="jxr_linenumber" name="L347" href="#L347">347</a>                     submitted = <strong class="jxr_keyword">true</strong>;
+<a class="jxr_linenumber" name="L348" href="#L348">348</a>                 } <strong class="jxr_keyword">finally</strong> {
+<a class="jxr_linenumber" name="L349" href="#L349">349</a>                     <strong class="jxr_keyword">if</strong> (!submitted) {
+<a class="jxr_linenumber" name="L350" href="#L350">350</a>                         <em class="jxr_comment">// run() will not be called, so it will not reset the state either. Reset it here, otherwise</em>
+<a class="jxr_linenumber" name="L351" href="#L351">351</a>                         <em class="jxr_comment">// every later execute(...) would only add its task to the queue and no task would ever run</em>
+<a class="jxr_linenumber" name="L352" href="#L352">352</a>                         <em class="jxr_comment">// again. The task stays in the queue and runs once this executor is submitted again.</em>
+<a class="jxr_linenumber" name="L353" href="#L353">353</a>                         state.set(NONE);
+<a class="jxr_linenumber" name="L354" href="#L354">354</a>                     }
+<a class="jxr_linenumber" name="L355" href="#L355">355</a>                 }
+<a class="jxr_linenumber" name="L356" href="#L356">356</a>             }
+<a class="jxr_linenumber" name="L357" href="#L357">357</a>         }
+<a class="jxr_linenumber" name="L358" href="#L358">358</a>     }
+<a class="jxr_linenumber" name="L359" href="#L359">359</a> }
 </pre>
 <hr/>
 <div id="footer">Copyright &#169; 2008&#x2013;2026 <a href="https://netty.io/">The Netty Project</a>. All rights reserved.</div>

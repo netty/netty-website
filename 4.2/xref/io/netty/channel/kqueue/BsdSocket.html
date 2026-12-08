@@ -190,96 +190,102 @@
 <a class="jxr_linenumber" name="L182" href="#L182">182</a>             iovDataLength = (<strong class="jxr_keyword">int</strong>) size;
 <a class="jxr_linenumber" name="L183" href="#L183">183</a>         }
 <a class="jxr_linenumber" name="L184" href="#L184">184</a> 
-<a class="jxr_linenumber" name="L185" href="#L185">185</a>         <strong class="jxr_keyword">int</strong> result = connectx(intValue(),
-<a class="jxr_linenumber" name="L186" href="#L186">186</a>                 UNSPECIFIED_SOURCE_INTERFACE, sourceIPv6, sourceAddress, sourceScopeId, sourcePort,
-<a class="jxr_linenumber" name="L187" href="#L187">187</a>                 destinationIPv6, destinationAddress, destinationScopeId, destinationPort,
-<a class="jxr_linenumber" name="L188" href="#L188">188</a>                 flags, iovAddress, iovCount, iovDataLength);
-<a class="jxr_linenumber" name="L189" href="#L189">189</a>         <strong class="jxr_keyword">if</strong> (result == ERRNO_EINPROGRESS_NEGATIVE) {
-<a class="jxr_linenumber" name="L190" href="#L190">190</a>             <em class="jxr_comment">// This is normal for non-blocking sockets.</em>
-<a class="jxr_linenumber" name="L191" href="#L191">191</a>             <em class="jxr_comment">// We'll know the connection has been established when the socket is selectable for writing.</em>
-<a class="jxr_linenumber" name="L192" href="#L192">192</a>             <em class="jxr_comment">// Tell the channel the data was written, so the outbound buffer can update its position.</em>
-<a class="jxr_linenumber" name="L193" href="#L193">193</a>             <strong class="jxr_keyword">return</strong> -iovDataLength;
-<a class="jxr_linenumber" name="L194" href="#L194">194</a>         }
-<a class="jxr_linenumber" name="L195" href="#L195">195</a>         <strong class="jxr_keyword">if</strong> (result &lt; 0) {
-<a class="jxr_linenumber" name="L196" href="#L196">196</a>             <strong class="jxr_keyword">return</strong> ioResult(<span class="jxr_string">"connectx"</span>, result);
+<a class="jxr_linenumber" name="L185" href="#L185">185</a>         <strong class="jxr_keyword">int</strong>[] bytesWritten = iovDataLength == 0 ? <strong class="jxr_keyword">null</strong> : <strong class="jxr_keyword">new</strong> <strong class="jxr_keyword">int</strong>[1];
+<a class="jxr_linenumber" name="L186" href="#L186">186</a>         <strong class="jxr_keyword">int</strong> result = connectx(intValue(),
+<a class="jxr_linenumber" name="L187" href="#L187">187</a>                 UNSPECIFIED_SOURCE_INTERFACE, sourceIPv6, sourceAddress, sourceScopeId, sourcePort,
+<a class="jxr_linenumber" name="L188" href="#L188">188</a>                 destinationIPv6, destinationAddress, destinationScopeId, destinationPort,
+<a class="jxr_linenumber" name="L189" href="#L189">189</a>                 flags, iovAddress, iovCount, iovDataLength, bytesWritten);
+<a class="jxr_linenumber" name="L190" href="#L190">190</a>         <strong class="jxr_keyword">if</strong> (result == ERRNO_EINPROGRESS_NEGATIVE) {
+<a class="jxr_linenumber" name="L191" href="#L191">191</a>             <em class="jxr_comment">// This is normal for non-blocking sockets.</em>
+<a class="jxr_linenumber" name="L192" href="#L192">192</a>             <em class="jxr_comment">// We'll know the connection has been established when the socket is selectable for writing.</em>
+<a class="jxr_linenumber" name="L193" href="#L193">193</a>             <em class="jxr_comment">// Tell the channel how much of the data was copied to the socket send buffer, so the outbound buffer</em>
+<a class="jxr_linenumber" name="L194" href="#L194">194</a>             <em class="jxr_comment">// can update its position. This might be less than iovDataLength if the send buffer could not hold</em>
+<a class="jxr_linenumber" name="L195" href="#L195">195</a>             <em class="jxr_comment">// all the data, the rest is written once the connection is established.</em>
+<a class="jxr_linenumber" name="L196" href="#L196">196</a>             <strong class="jxr_keyword">return</strong> bytesWritten == <strong class="jxr_keyword">null</strong> ? 0 : -bytesWritten[0];
 <a class="jxr_linenumber" name="L197" href="#L197">197</a>         }
-<a class="jxr_linenumber" name="L198" href="#L198">198</a>         <strong class="jxr_keyword">return</strong> result;
-<a class="jxr_linenumber" name="L199" href="#L199">199</a>     }
-<a class="jxr_linenumber" name="L200" href="#L200">200</a> 
-<a class="jxr_linenumber" name="L201" href="#L201">201</a>     <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">static</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a> newSocketStream() {
-<a class="jxr_linenumber" name="L202" href="#L202">202</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a>(newSocketStream0());
-<a class="jxr_linenumber" name="L203" href="#L203">203</a>     }
-<a class="jxr_linenumber" name="L204" href="#L204">204</a> 
-<a class="jxr_linenumber" name="L205" href="#L205">205</a>     <em class="jxr_javadoccomment">/**</em>
-<a class="jxr_linenumber" name="L206" href="#L206">206</a> <em class="jxr_javadoccomment">     * @deprecated use {@link #newSocketStream(SocketProtocolFamily)}</em>
-<a class="jxr_linenumber" name="L207" href="#L207">207</a> <em class="jxr_javadoccomment">     */</em>
-<a class="jxr_linenumber" name="L208" href="#L208">208</a>     <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">static</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a> newSocketStream(<a name="InternetProtocolFamily" href="../../../../io/netty/channel/socket/InternetProtocolFamily.html#InternetProtocolFamily">InternetProtocolFamily</a> protocol) {
-<a class="jxr_linenumber" name="L209" href="#L209">209</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a>(newSocketStream0(protocol));
-<a class="jxr_linenumber" name="L210" href="#L210">210</a>     }
-<a class="jxr_linenumber" name="L211" href="#L211">211</a> 
-<a class="jxr_linenumber" name="L212" href="#L212">212</a>     <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">static</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a> newSocketStream(<a name="SocketProtocolFamily" href="../../../../io/netty/channel/socket/SocketProtocolFamily.html#SocketProtocolFamily">SocketProtocolFamily</a> protocol) {
-<a class="jxr_linenumber" name="L213" href="#L213">213</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a>(newSocketStream0(protocol));
-<a class="jxr_linenumber" name="L214" href="#L214">214</a>     }
-<a class="jxr_linenumber" name="L215" href="#L215">215</a> 
-<a class="jxr_linenumber" name="L216" href="#L216">216</a>     <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">static</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a> newSocketDgram() {
-<a class="jxr_linenumber" name="L217" href="#L217">217</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a>(newSocketDgram0());
-<a class="jxr_linenumber" name="L218" href="#L218">218</a>     }
-<a class="jxr_linenumber" name="L219" href="#L219">219</a> 
-<a class="jxr_linenumber" name="L220" href="#L220">220</a>     <em class="jxr_javadoccomment">/**</em>
-<a class="jxr_linenumber" name="L221" href="#L221">221</a> <em class="jxr_javadoccomment">     * @deprecated use {@link #newSocketDgram(SocketProtocolFamily)}</em>
-<a class="jxr_linenumber" name="L222" href="#L222">222</a> <em class="jxr_javadoccomment">     */</em>
-<a class="jxr_linenumber" name="L223" href="#L223">223</a>     <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">static</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a> newSocketDgram(<a name="InternetProtocolFamily" href="../../../../io/netty/channel/socket/InternetProtocolFamily.html#InternetProtocolFamily">InternetProtocolFamily</a> protocol) {
-<a class="jxr_linenumber" name="L224" href="#L224">224</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a>(newSocketDgram0(protocol));
-<a class="jxr_linenumber" name="L225" href="#L225">225</a>     }
-<a class="jxr_linenumber" name="L226" href="#L226">226</a> 
-<a class="jxr_linenumber" name="L227" href="#L227">227</a>     <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">static</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a> newSocketDgram(<a name="SocketProtocolFamily" href="../../../../io/netty/channel/socket/SocketProtocolFamily.html#SocketProtocolFamily">SocketProtocolFamily</a> protocol) {
-<a class="jxr_linenumber" name="L228" href="#L228">228</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a>(newSocketDgram0(protocol));
-<a class="jxr_linenumber" name="L229" href="#L229">229</a>     }
-<a class="jxr_linenumber" name="L230" href="#L230">230</a> 
-<a class="jxr_linenumber" name="L231" href="#L231">231</a>     <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">static</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a> newSocketDomain() {
-<a class="jxr_linenumber" name="L232" href="#L232">232</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a>(newSocketDomain0());
-<a class="jxr_linenumber" name="L233" href="#L233">233</a>     }
-<a class="jxr_linenumber" name="L234" href="#L234">234</a> 
-<a class="jxr_linenumber" name="L235" href="#L235">235</a>     <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">static</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a> newSocketDomainDgram() {
-<a class="jxr_linenumber" name="L236" href="#L236">236</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a>(newSocketDomainDgram0());
-<a class="jxr_linenumber" name="L237" href="#L237">237</a>     }
-<a class="jxr_linenumber" name="L238" href="#L238">238</a> 
-<a class="jxr_linenumber" name="L239" href="#L239">239</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <strong class="jxr_keyword">long</strong> sendFile(<strong class="jxr_keyword">int</strong> socketFd, <a name="DefaultFileRegion" href="../../../../io/netty/channel/DefaultFileRegion.html#DefaultFileRegion">DefaultFileRegion</a> src, <strong class="jxr_keyword">long</strong> baseOffset,
-<a class="jxr_linenumber" name="L240" href="#L240">240</a>                                         <strong class="jxr_keyword">long</strong> offset, <strong class="jxr_keyword">long</strong> length) <strong class="jxr_keyword">throws</strong> IOException;
+<a class="jxr_linenumber" name="L198" href="#L198">198</a>         <strong class="jxr_keyword">if</strong> (result &lt; 0) {
+<a class="jxr_linenumber" name="L199" href="#L199">199</a>             <strong class="jxr_keyword">return</strong> ioResult(<span class="jxr_string">"connectx"</span>, result);
+<a class="jxr_linenumber" name="L200" href="#L200">200</a>         }
+<a class="jxr_linenumber" name="L201" href="#L201">201</a>         <strong class="jxr_keyword">return</strong> result;
+<a class="jxr_linenumber" name="L202" href="#L202">202</a>     }
+<a class="jxr_linenumber" name="L203" href="#L203">203</a> 
+<a class="jxr_linenumber" name="L204" href="#L204">204</a>     <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">static</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a> newSocketStream() {
+<a class="jxr_linenumber" name="L205" href="#L205">205</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a>(newSocketStream0());
+<a class="jxr_linenumber" name="L206" href="#L206">206</a>     }
+<a class="jxr_linenumber" name="L207" href="#L207">207</a> 
+<a class="jxr_linenumber" name="L208" href="#L208">208</a>     <em class="jxr_javadoccomment">/**</em>
+<a class="jxr_linenumber" name="L209" href="#L209">209</a> <em class="jxr_javadoccomment">     * @deprecated use {@link #newSocketStream(SocketProtocolFamily)}</em>
+<a class="jxr_linenumber" name="L210" href="#L210">210</a> <em class="jxr_javadoccomment">     */</em>
+<a class="jxr_linenumber" name="L211" href="#L211">211</a>     <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">static</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a> newSocketStream(<a name="InternetProtocolFamily" href="../../../../io/netty/channel/socket/InternetProtocolFamily.html#InternetProtocolFamily">InternetProtocolFamily</a> protocol) {
+<a class="jxr_linenumber" name="L212" href="#L212">212</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a>(newSocketStream0(protocol));
+<a class="jxr_linenumber" name="L213" href="#L213">213</a>     }
+<a class="jxr_linenumber" name="L214" href="#L214">214</a> 
+<a class="jxr_linenumber" name="L215" href="#L215">215</a>     <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">static</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a> newSocketStream(<a name="SocketProtocolFamily" href="../../../../io/netty/channel/socket/SocketProtocolFamily.html#SocketProtocolFamily">SocketProtocolFamily</a> protocol) {
+<a class="jxr_linenumber" name="L216" href="#L216">216</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a>(newSocketStream0(protocol));
+<a class="jxr_linenumber" name="L217" href="#L217">217</a>     }
+<a class="jxr_linenumber" name="L218" href="#L218">218</a> 
+<a class="jxr_linenumber" name="L219" href="#L219">219</a>     <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">static</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a> newSocketDgram() {
+<a class="jxr_linenumber" name="L220" href="#L220">220</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a>(newSocketDgram0());
+<a class="jxr_linenumber" name="L221" href="#L221">221</a>     }
+<a class="jxr_linenumber" name="L222" href="#L222">222</a> 
+<a class="jxr_linenumber" name="L223" href="#L223">223</a>     <em class="jxr_javadoccomment">/**</em>
+<a class="jxr_linenumber" name="L224" href="#L224">224</a> <em class="jxr_javadoccomment">     * @deprecated use {@link #newSocketDgram(SocketProtocolFamily)}</em>
+<a class="jxr_linenumber" name="L225" href="#L225">225</a> <em class="jxr_javadoccomment">     */</em>
+<a class="jxr_linenumber" name="L226" href="#L226">226</a>     <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">static</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a> newSocketDgram(<a name="InternetProtocolFamily" href="../../../../io/netty/channel/socket/InternetProtocolFamily.html#InternetProtocolFamily">InternetProtocolFamily</a> protocol) {
+<a class="jxr_linenumber" name="L227" href="#L227">227</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a>(newSocketDgram0(protocol));
+<a class="jxr_linenumber" name="L228" href="#L228">228</a>     }
+<a class="jxr_linenumber" name="L229" href="#L229">229</a> 
+<a class="jxr_linenumber" name="L230" href="#L230">230</a>     <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">static</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a> newSocketDgram(<a name="SocketProtocolFamily" href="../../../../io/netty/channel/socket/SocketProtocolFamily.html#SocketProtocolFamily">SocketProtocolFamily</a> protocol) {
+<a class="jxr_linenumber" name="L231" href="#L231">231</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a>(newSocketDgram0(protocol));
+<a class="jxr_linenumber" name="L232" href="#L232">232</a>     }
+<a class="jxr_linenumber" name="L233" href="#L233">233</a> 
+<a class="jxr_linenumber" name="L234" href="#L234">234</a>     <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">static</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a> newSocketDomain() {
+<a class="jxr_linenumber" name="L235" href="#L235">235</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a>(newSocketDomain0());
+<a class="jxr_linenumber" name="L236" href="#L236">236</a>     }
+<a class="jxr_linenumber" name="L237" href="#L237">237</a> 
+<a class="jxr_linenumber" name="L238" href="#L238">238</a>     <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">static</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a> newSocketDomainDgram() {
+<a class="jxr_linenumber" name="L239" href="#L239">239</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="BsdSocket" href="../../../../io/netty/channel/kqueue/BsdSocket.html#BsdSocket">BsdSocket</a>(newSocketDomainDgram0());
+<a class="jxr_linenumber" name="L240" href="#L240">240</a>     }
 <a class="jxr_linenumber" name="L241" href="#L241">241</a> 
-<a class="jxr_linenumber" name="L242" href="#L242">242</a>     <em class="jxr_javadoccomment">/**</em>
-<a class="jxr_linenumber" name="L243" href="#L243">243</a> <em class="jxr_javadoccomment">     * @return If successful, zero or positive number of bytes transferred, otherwise negative errno.</em>
-<a class="jxr_linenumber" name="L244" href="#L244">244</a> <em class="jxr_javadoccomment">     */</em>
-<a class="jxr_linenumber" name="L245" href="#L245">245</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <strong class="jxr_keyword">int</strong> connectx(
-<a class="jxr_linenumber" name="L246" href="#L246">246</a>             <strong class="jxr_keyword">int</strong> socketFd,
-<a class="jxr_linenumber" name="L247" href="#L247">247</a>             <em class="jxr_comment">// sa_endpoints_t *endpoints:</em>
-<a class="jxr_linenumber" name="L248" href="#L248">248</a>             <strong class="jxr_keyword">int</strong> sourceInterface,
-<a class="jxr_linenumber" name="L249" href="#L249">249</a>             <strong class="jxr_keyword">boolean</strong> sourceIPv6, byte[] sourceAddress, <strong class="jxr_keyword">int</strong> sourceScopeId, <strong class="jxr_keyword">int</strong> sourcePort,
-<a class="jxr_linenumber" name="L250" href="#L250">250</a>             <strong class="jxr_keyword">boolean</strong> destinationIPv6, byte[] destinationAddress, <strong class="jxr_keyword">int</strong> destinationScopeId, <strong class="jxr_keyword">int</strong> destinationPort,
-<a class="jxr_linenumber" name="L251" href="#L251">251</a>             <em class="jxr_comment">// sae_associd_t associd is reserved</em>
-<a class="jxr_linenumber" name="L252" href="#L252">252</a>             <strong class="jxr_keyword">int</strong> flags,
-<a class="jxr_linenumber" name="L253" href="#L253">253</a>             <strong class="jxr_keyword">long</strong> iovAddress, <strong class="jxr_keyword">int</strong> iovCount, <strong class="jxr_keyword">int</strong> iovDataLength
-<a class="jxr_linenumber" name="L254" href="#L254">254</a>             <em class="jxr_comment">// sae_connid_t *connid is reserved</em>
-<a class="jxr_linenumber" name="L255" href="#L255">255</a>     );
-<a class="jxr_linenumber" name="L256" href="#L256">256</a> 
-<a class="jxr_linenumber" name="L257" href="#L257">257</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> String[] getAcceptFilter(<strong class="jxr_keyword">int</strong> fd) <strong class="jxr_keyword">throws</strong> IOException;
-<a class="jxr_linenumber" name="L258" href="#L258">258</a> 
-<a class="jxr_linenumber" name="L259" href="#L259">259</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <strong class="jxr_keyword">int</strong> getTcpNoPush(<strong class="jxr_keyword">int</strong> fd) <strong class="jxr_keyword">throws</strong> IOException;
-<a class="jxr_linenumber" name="L260" href="#L260">260</a> 
-<a class="jxr_linenumber" name="L261" href="#L261">261</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <strong class="jxr_keyword">int</strong> getSndLowAt(<strong class="jxr_keyword">int</strong> fd) <strong class="jxr_keyword">throws</strong> IOException;
+<a class="jxr_linenumber" name="L242" href="#L242">242</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <strong class="jxr_keyword">long</strong> sendFile(<strong class="jxr_keyword">int</strong> socketFd, <a name="DefaultFileRegion" href="../../../../io/netty/channel/DefaultFileRegion.html#DefaultFileRegion">DefaultFileRegion</a> src, <strong class="jxr_keyword">long</strong> baseOffset,
+<a class="jxr_linenumber" name="L243" href="#L243">243</a>                                         <strong class="jxr_keyword">long</strong> offset, <strong class="jxr_keyword">long</strong> length) <strong class="jxr_keyword">throws</strong> IOException;
+<a class="jxr_linenumber" name="L244" href="#L244">244</a> 
+<a class="jxr_linenumber" name="L245" href="#L245">245</a>     <em class="jxr_javadoccomment">/**</em>
+<a class="jxr_linenumber" name="L246" href="#L246">246</a> <em class="jxr_javadoccomment">     * @param bytesWritten if not {@code null}, the first element is set to the number of bytes that were copied to</em>
+<a class="jxr_linenumber" name="L247" href="#L247">247</a> <em class="jxr_javadoccomment">     *                     the kernel-side socket buffer if the connect is in progress (negative {@code EINPROGRESS}</em>
+<a class="jxr_linenumber" name="L248" href="#L248">248</a> <em class="jxr_javadoccomment">     *                     is returned).</em>
+<a class="jxr_linenumber" name="L249" href="#L249">249</a> <em class="jxr_javadoccomment">     * @return If successful, zero or positive number of bytes transferred, otherwise negative errno.</em>
+<a class="jxr_linenumber" name="L250" href="#L250">250</a> <em class="jxr_javadoccomment">     */</em>
+<a class="jxr_linenumber" name="L251" href="#L251">251</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <strong class="jxr_keyword">int</strong> connectx(
+<a class="jxr_linenumber" name="L252" href="#L252">252</a>             <strong class="jxr_keyword">int</strong> socketFd,
+<a class="jxr_linenumber" name="L253" href="#L253">253</a>             <em class="jxr_comment">// sa_endpoints_t *endpoints:</em>
+<a class="jxr_linenumber" name="L254" href="#L254">254</a>             <strong class="jxr_keyword">int</strong> sourceInterface,
+<a class="jxr_linenumber" name="L255" href="#L255">255</a>             <strong class="jxr_keyword">boolean</strong> sourceIPv6, byte[] sourceAddress, <strong class="jxr_keyword">int</strong> sourceScopeId, <strong class="jxr_keyword">int</strong> sourcePort,
+<a class="jxr_linenumber" name="L256" href="#L256">256</a>             <strong class="jxr_keyword">boolean</strong> destinationIPv6, byte[] destinationAddress, <strong class="jxr_keyword">int</strong> destinationScopeId, <strong class="jxr_keyword">int</strong> destinationPort,
+<a class="jxr_linenumber" name="L257" href="#L257">257</a>             <em class="jxr_comment">// sae_associd_t associd is reserved</em>
+<a class="jxr_linenumber" name="L258" href="#L258">258</a>             <strong class="jxr_keyword">int</strong> flags,
+<a class="jxr_linenumber" name="L259" href="#L259">259</a>             <strong class="jxr_keyword">long</strong> iovAddress, <strong class="jxr_keyword">int</strong> iovCount, <strong class="jxr_keyword">int</strong> iovDataLength, <strong class="jxr_keyword">int</strong>[] bytesWritten
+<a class="jxr_linenumber" name="L260" href="#L260">260</a>             <em class="jxr_comment">// sae_connid_t *connid is reserved</em>
+<a class="jxr_linenumber" name="L261" href="#L261">261</a>     );
 <a class="jxr_linenumber" name="L262" href="#L262">262</a> 
-<a class="jxr_linenumber" name="L263" href="#L263">263</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <strong class="jxr_keyword">int</strong> isTcpFastOpen(<strong class="jxr_keyword">int</strong> fd) <strong class="jxr_keyword">throws</strong> IOException;
+<a class="jxr_linenumber" name="L263" href="#L263">263</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> String[] getAcceptFilter(<strong class="jxr_keyword">int</strong> fd) <strong class="jxr_keyword">throws</strong> IOException;
 <a class="jxr_linenumber" name="L264" href="#L264">264</a> 
-<a class="jxr_linenumber" name="L265" href="#L265">265</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <a name="PeerCredentials" href="../../../../io/netty/channel/unix/PeerCredentials.html#PeerCredentials">PeerCredentials</a> getPeerCredentials(<strong class="jxr_keyword">int</strong> fd) <strong class="jxr_keyword">throws</strong> IOException;
+<a class="jxr_linenumber" name="L265" href="#L265">265</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <strong class="jxr_keyword">int</strong> getTcpNoPush(<strong class="jxr_keyword">int</strong> fd) <strong class="jxr_keyword">throws</strong> IOException;
 <a class="jxr_linenumber" name="L266" href="#L266">266</a> 
-<a class="jxr_linenumber" name="L267" href="#L267">267</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <strong class="jxr_keyword">void</strong> setAcceptFilter(<strong class="jxr_keyword">int</strong> fd, String filterName, String filterArgs) <strong class="jxr_keyword">throws</strong> IOException;
+<a class="jxr_linenumber" name="L267" href="#L267">267</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <strong class="jxr_keyword">int</strong> getSndLowAt(<strong class="jxr_keyword">int</strong> fd) <strong class="jxr_keyword">throws</strong> IOException;
 <a class="jxr_linenumber" name="L268" href="#L268">268</a> 
-<a class="jxr_linenumber" name="L269" href="#L269">269</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <strong class="jxr_keyword">void</strong> setTcpNoPush(<strong class="jxr_keyword">int</strong> fd, <strong class="jxr_keyword">int</strong> tcpNoPush) <strong class="jxr_keyword">throws</strong> IOException;
+<a class="jxr_linenumber" name="L269" href="#L269">269</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <strong class="jxr_keyword">int</strong> isTcpFastOpen(<strong class="jxr_keyword">int</strong> fd) <strong class="jxr_keyword">throws</strong> IOException;
 <a class="jxr_linenumber" name="L270" href="#L270">270</a> 
-<a class="jxr_linenumber" name="L271" href="#L271">271</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <strong class="jxr_keyword">void</strong> setSndLowAt(<strong class="jxr_keyword">int</strong> fd, <strong class="jxr_keyword">int</strong> lowAt) <strong class="jxr_keyword">throws</strong> IOException;
+<a class="jxr_linenumber" name="L271" href="#L271">271</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <a name="PeerCredentials" href="../../../../io/netty/channel/unix/PeerCredentials.html#PeerCredentials">PeerCredentials</a> getPeerCredentials(<strong class="jxr_keyword">int</strong> fd) <strong class="jxr_keyword">throws</strong> IOException;
 <a class="jxr_linenumber" name="L272" href="#L272">272</a> 
-<a class="jxr_linenumber" name="L273" href="#L273">273</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <strong class="jxr_keyword">void</strong> setTcpFastOpen(<strong class="jxr_keyword">int</strong> fd, <strong class="jxr_keyword">int</strong> enableFastOpen) <strong class="jxr_keyword">throws</strong> IOException;
-<a class="jxr_linenumber" name="L274" href="#L274">274</a> }
+<a class="jxr_linenumber" name="L273" href="#L273">273</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <strong class="jxr_keyword">void</strong> setAcceptFilter(<strong class="jxr_keyword">int</strong> fd, String filterName, String filterArgs) <strong class="jxr_keyword">throws</strong> IOException;
+<a class="jxr_linenumber" name="L274" href="#L274">274</a> 
+<a class="jxr_linenumber" name="L275" href="#L275">275</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <strong class="jxr_keyword">void</strong> setTcpNoPush(<strong class="jxr_keyword">int</strong> fd, <strong class="jxr_keyword">int</strong> tcpNoPush) <strong class="jxr_keyword">throws</strong> IOException;
+<a class="jxr_linenumber" name="L276" href="#L276">276</a> 
+<a class="jxr_linenumber" name="L277" href="#L277">277</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <strong class="jxr_keyword">void</strong> setSndLowAt(<strong class="jxr_keyword">int</strong> fd, <strong class="jxr_keyword">int</strong> lowAt) <strong class="jxr_keyword">throws</strong> IOException;
+<a class="jxr_linenumber" name="L278" href="#L278">278</a> 
+<a class="jxr_linenumber" name="L279" href="#L279">279</a>     <strong class="jxr_keyword">private</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">native</strong> <strong class="jxr_keyword">void</strong> setTcpFastOpen(<strong class="jxr_keyword">int</strong> fd, <strong class="jxr_keyword">int</strong> enableFastOpen) <strong class="jxr_keyword">throws</strong> IOException;
+<a class="jxr_linenumber" name="L280" href="#L280">280</a> }
 </pre>
 <hr/>
 <div id="footer">© 2008–2026 <a href="https://netty.io/">The Netty Project</a></div>
